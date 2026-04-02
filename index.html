@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>昀澤農場 - 參觀預約系統</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <!-- EmailJS SDK -->
+    <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&display=swap');
+        body { font-family: 'Noto Sans TC', sans-serif; background-color: #f2f5f2; color: #2d3e2d; }
+        .farm-hero { background: linear-gradient(rgba(0,0,0,0.4), rgba(0,0,0,0.4)), url('https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&q=80&w=1000'); background-size: cover; background-position: center; }
+        .farm-btn { background: #4a6741; transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+        .farm-btn:hover:not(:disabled) { background: #3a5233; transform: translateY(-1px); box-shadow: 0 4px 12px rgba(74, 103, 65, 0.3); }
+        .farm-btn:disabled { background: #9ca3af; cursor: not-allowed; }
+        .input-field { border: 1px solid #e2e8f0; transition: all 0.2s; }
+        .input-field:focus { border-color: #4a6741; ring: 2px; ring-color: rgba(74, 103, 65, 0.2); outline: none; }
+    </style>
+</head>
+<body class="min-h-screen">
+
+    <!-- 頁首區域 -->
+    <header class="farm-hero h-64 flex flex-col items-center justify-center text-white text-center px-4">
+        <h1 class="text-4xl md:text-5xl font-bold mb-2 drop-shadow-lg">昀澤農場</h1>
+        <p class="text-lg opacity-90 tracking-widest font-light">體驗自然與大地的氣息</p>
+    </header>
+
+    <main class="max-w-3xl mx-auto -mt-12 px-4 pb-20">
+        <div class="bg-white rounded-3xl shadow-2xl p-8 md:p-12">
+            <div class="mb-10 text-center">
+                <h2 class="text-2xl font-bold text-gray-800">參觀預約申請表</h2>
+                <p class="text-gray-500 text-sm mt-2 font-light">每時段限額 5 人，請填寫資訊以確認名額</p>
+            </div>
+
+            <form id="bookingForm" class="space-y-6">
+                <!-- 姓名與電話 -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-600 mb-2">參觀人姓名</label>
+                        <input type="text" id="name" required class="input-field w-full px-5 py-3 rounded-xl bg-gray-50" placeholder="王小明">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-600 mb-2">聯絡電話</label>
+                        <input type="tel" id="phone" required class="input-field w-full px-5 py-3 rounded-xl bg-gray-50" placeholder="0912-345-678">
+                    </div>
+                </div>
+
+                <!-- 電子郵件 -->
+                <div>
+                    <label class="block text-sm font-semibold text-gray-600 mb-2">電子郵件 (Email)</label>
+                    <input type="email" id="email" required class="input-field w-full px-5 py-3 rounded-xl bg-gray-50" placeholder="yourname@gmail.com">
+                </div>
+
+                <!-- 人數與日期 -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-600 mb-2">參觀人數 (單次預約上限 5 人)</label>
+                        <input type="number" id="guests" min="1" max="5" value="1" required class="input-field w-full px-5 py-3 rounded-xl bg-gray-50">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-600 mb-2">預約日期</label>
+                        <input type="date" id="date" required class="input-field w-full px-5 py-3 rounded-xl bg-gray-50">
+                    </div>
+                </div>
+
+                <!-- 時段選擇與名額檢查 -->
+                <div>
+                    <label class="block text-sm font-semibold text-gray-600 mb-2">預約時段 (開放時間 09:00 - 18:00)</label>
+                    <div class="relative">
+                        <select id="timeslot" required class="input-field w-full px-5 py-3 rounded-xl bg-gray-50 appearance-none cursor-pointer">
+                            <option value="" disabled selected>請先選擇日期</option>
+                            <option value="09:00 - 12:00">09:00 - 12:00 (上午場)</option>
+                            <option value="12:00 - 15:00">12:00 - 15:00 (中午場)</option>
+                            <option value="15:00 - 18:00">15:00 - 18:00 (下午場)</option>
+                        </select>
+                        <div class="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-gray-400">
+                            <i class="fas fa-chevron-down"></i>
+                        </div>
+                    </div>
+                    <p id="availabilityInfo" class="mt-2 text-xs hidden">
+                        <i class="fas fa-info-circle"></i> <span></span>
+                    </p>
+                </div>
+
+                <button type="submit" id="submitBtn" class="farm-btn w-full text-white font-bold py-4 rounded-2xl shadow-lg mt-4 flex items-center justify-center gap-2">
+                    <i class="fas fa-paper-plane"></i> 確認預約並送出通知
+                </button>
+            </form>
+            
+            <p class="text-center text-xs text-gray-400 mt-8">
+                送出後，系統將自動比對名額並發送 Email 通知管理員。
+            </p>
+        </div>
+    </main>
+
+    <!-- 成功提示彈窗 -->
+    <div id="modal" class="fixed inset-0 bg-black/60 flex items-center justify-center hidden z-[100] px-4 backdrop-blur-sm">
+        <div class="bg-white p-8 rounded-3xl max-w-sm w-full text-center shadow-2xl">
+            <div class="w-20 h-20 bg-green-100 text-green-600 rounded-full flex items-center justify-center mx-auto mb-4 text-3xl">
+                <i class="fas fa-check"></i>
+            </div>
+            <h3 class="text-xl font-bold text-gray-800 mb-2">預約成功！</h3>
+            <p class="text-gray-500 text-sm mb-6">您的預約已送出，管理員將會收到即時信件通知。</p>
+            <button onclick="closeModal()" class="farm-btn text-white w-full py-3 rounded-xl font-bold">我知道了</button>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, addDoc, getDocs, query, where, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // --- EmailJS 初始化設定 ---
+        // 請在此處填入您的 Public Key
+        emailjs.init("XU9gaYkPVpeRRwFAu"); 
+
+        const firebaseConfig = JSON.parse(__firebase_config);
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'yunze-farm-v3';
+        const MAX_GUESTS_PER_SLOT = 5;
+
+        // 匿名登入以使用資料庫
+        signInAnonymously(auth);
+
+        const bookingForm = document.getElementById('bookingForm');
+        const submitBtn = document.getElementById('submitBtn');
+        const dateInput = document.getElementById('date');
+        const timeslotSelect = document.getElementById('timeslot');
+        const infoMsg = document.getElementById('availabilityInfo');
+
+        // 檢查該時段剩餘名額
+        async function checkAvailability() {
+            const date = dateInput.value;
+            const slot = timeslotSelect.value;
+            if (!date || !slot) return;
+
+            infoMsg.classList.remove('hidden');
+            infoMsg.className = "mt-2 text-xs text-gray-500";
+            infoMsg.querySelector('span').textContent = "正在同步雲端名額...";
+
+            try {
+                const q = query(
+                    collection(db, 'artifacts', appId, 'public', 'data', 'bookings'),
+                    where("date", "==", date),
+                    where("timeslot", "==", slot)
+                );
+                const querySnapshot = await getDocs(q);
+                
+                let totalGuests = 0;
+                querySnapshot.forEach((doc) => {
+                    totalGuests += parseInt(doc.data().guests || 0);
+                });
+
+                const remaining = MAX_GUESTS_PER_SLOT - totalGuests;
+                
+                if (remaining <= 0) {
+                    infoMsg.className = "mt-2 text-xs text-red-600 font-bold";
+                    infoMsg.querySelector('span').textContent = `此時段已額滿，請選擇其他場次。`;
+                    submitBtn.disabled = true;
+                } else {
+                    infoMsg.className = "mt-2 text-xs text-green-600 font-bold";
+                    infoMsg.querySelector('span').textContent = `尚有名額，剩餘可預約：${remaining} 人。`;
+                    submitBtn.disabled = false;
+                    
+                    const requested = parseInt(document.getElementById('guests').value);
+                    if (requested > remaining) {
+                        infoMsg.className = "mt-2 text-xs text-orange-600 font-bold";
+                        infoMsg.querySelector('span').textContent = `剩餘名額不足 (${remaining} 位)，請調整人數。`;
+                        submitBtn.disabled = true;
+                    }
+                }
+            } catch (err) {
+                console.error("名額檢查失敗:", err);
+                infoMsg.className = "mt-2 text-xs text-red-500";
+                infoMsg.querySelector('span').textContent = "系統暫時無法讀取名額，請重新整理頁面。";
+            }
+        }
+
+        dateInput.addEventListener('change', checkAvailability);
+        timeslotSelect.addEventListener('change', checkAvailability);
+        document.getElementById('guests').addEventListener('input', checkAvailability);
+
+        // 送出表單並發送信件
+        bookingForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<i class="fas fa-spinner animate-spin"></i> 正在處理預約與郵件通知...';
+
+            const formData = {
+                name: document.getElementById('name').value,
+                phone: document.getElementById('phone').value,
+                email: document.getElementById('email').value,
+                guests: parseInt(document.getElementById('guests').value),
+                date: document.getElementById('date').value,
+                timeslot: document.getElementById('timeslot').value
+            };
+
+            try {
+                // 1. 最後一次雲端名額防護比對
+                const q = query(
+                    collection(db, 'artifacts', appId, 'public', 'data', 'bookings'),
+                    where("date", "==", formData.date),
+                    where("timeslot", "==", formData.timeslot)
+                );
+                const snap = await getDocs(q);
+                let currentTotal = 0;
+                snap.forEach(d => currentTotal += parseInt(d.data().guests || 0));
+
+                if (currentTotal + formData.guests > MAX_GUESTS_PER_SLOT) {
+                    throw new Error(`預約失敗！該時段剛剛已額滿，剩餘名額：${MAX_GUESTS_PER_SLOT - currentTotal} 位。`);
+                }
+
+                // 2. 寫入資料庫備份紀錄
+                await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'bookings'), {
+                    ...formData,
+                    createdAt: serverTimestamp()
+                });
+
+                // 3. 執行 EmailJS 寄信功能
+                // 請在此處填入您的 Service ID 和 Template ID
+                await emailjs.send("service_gptytlg", "template_ip5bgvm", {
+                    customer_name: formData.name,
+                    customer_phone: formData.phone,
+                    customer_email: formData.email,
+                    booking_date: formData.date,
+                    booking_time: formData.timeslot,
+                    guests_count: formData.guests
+                });
+
+                // 成功處理
+                document.getElementById('modal').classList.remove('hidden');
+                bookingForm.reset();
+                infoMsg.classList.add('hidden');
+
+            } catch (error) {
+                console.error("提交錯誤:", error);
+                alert(error.message || "系統發生錯誤，郵件通知可能未送出，請檢查網路。");
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = '<i class="fas fa-paper-plane"></i> 確認預約並送出通知';
+            }
+        });
+
+        window.closeModal = () => document.getElementById('modal').classList.add('hidden');
+    </script>
+</body>
+</html>
